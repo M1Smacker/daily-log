@@ -26,11 +26,16 @@ export function liftLines(verdicts, ctx, after = '') {
 
 // What the week check and the briefing both read, from the app's data. One place, so the card
 // and the briefing above it can never be working from different numbers.
+// Lifts logged by older versions stay stored, but the Coach no longer reads them.
+function withoutLifts(days) {
+  return Object.fromEntries(Object.entries(days).map(([k, d]) => [k, d?.workout?.lifts ? { ...d, workout: { ...d.workout, lifts: {} } } : d]));
+}
+
 function coachInput(c) {
   const p = c.profile;
   return {
     key: c.key,
-    days: c.data.days,
+    days: withoutLifts(c.data.days),
     T: c.targets.kcal,
     P: c.targets.protein,
     targets: { fibre: c.targets.fibre, waterMl: c.targets.waterMl },

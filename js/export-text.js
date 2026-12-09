@@ -9,7 +9,6 @@
 
 import * as rules from './rules.js';
 import { say, dateText, dayName } from './coach-words.js';
-import { sessions, liftName } from './exercises.js';
 import { VERSION } from './version.js';
 import { DAY as COACH_DAY, RAILS, WEEK } from './coach-constants.js';
 import { dayFacts, isJudgeable } from './coach.js';
@@ -22,10 +21,6 @@ const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', '
 const SESSION_NAME = (plan, id) => plan.sessions?.[id]?.name ?? id;
 const countsAsDay = (food) => isJudgeable(dayFacts(food));
 const short = (k) => dateText(k).replace(/^(\w{3})\w*/, '$1'); // "Fri 16 Oct"
-
-// A lift's rep range from the plan, by its id or the id it was swapped from.
-const EXERCISES = Object.values(sessions).flat();
-const rangeOf = (id) => EXERCISES.find((e) => e.id === String(id).split('~')[0])?.reps ?? null;
 
 // One day as a row. Food numbers carry "+" when some food had no figure for them.
 function dayRow(c, k) {
@@ -44,7 +39,6 @@ function dayRow(c, k) {
   const plannedHere = Boolean(c.plan.weekdays?.[rules.weekday(k)]);
   const session = entry
     ? `${d.workout?.session ? `${SESSION_NAME(c.plan, d.workout.session)} ` : ''}${{ done: 'done', min: 'minimum done', missed: 'missed' }[entry.type]}${entry.reason ? ` (${entry.reason})` : ''}`
-    : d.workout && Object.values(d.workout.lifts ?? {}).some((l) => rules.setsOf(l).length) ? 'lifts logged, not finished'
     : plannedHere && k < c.key ? 'missed, nothing logged' : plannedHere ? 'gym day' : 'rest day';
   return [
     short(k), d.weightKg ? n1(d.weightKg) : '-',
@@ -52,33 +46,6 @@ function dayRow(c, k) {
     d.steps != null ? n0(d.steps) : '-', d.waterMl != null ? litres(d.waterMl) : '-', cardio ? String(cardio) : '-',
     d.creatine ? 'yes' : '-', session,
   ].join(', ');
-}
-
-// The first and the latest time each lift was done, with its rep range: the proof of whether
-// strength is holding. Deload days and alternatives are left out, they say nothing about strength.
-function liftTrends(c) {
-  const seen = new Map();
-  for (const k of Object.keys(c.data.days).filter(rules.isDay).sort()) {
-    const w = c.data.days[k].workout;
-    if (!w || w.half || typeof w.lifts !== 'object' || !w.lifts) continue;
-    for (const [id, lift] of Object.entries(w.lifts)) {
-      const sets = rules.setsOf(lift);
-      if (!sets.length || lift?.alt) continue;
-      const r = seen.get(id) ?? { first: null, last: null, times: 0 };
-      const at = { k, text: rules.setsText(sets) };
-      r.first ??= at;
-      r.last = at;
-      r.times++;
-      seen.set(id, r);
-    }
-  }
-  return [...seen.entries()].map(([id, r]) => {
-    const range = rangeOf(id);
-    const head = `${liftName(id)}${range ? ` (${range[0]} to ${range[1]} reps)` : ''}`;
-    return r.times === 1
-      ? `${head}: done once, ${short(r.first.k)}, ${r.first.text}`
-      : `${head}: first ${short(r.first.k)}, ${r.first.text}. Latest ${short(r.last.k)}, ${r.last.text}. Done ${r.times} times.`;
-  });
 }
 
 // The spreadsheet: one row per day. A macro no food that day had a figure for is left blank
@@ -165,6 +132,7 @@ export function exportText(c, coach, { full = true } = {}) {
       phase ? `Phase now: ${phase.name}, from ${dateText(phase.start)}${phase.end ? ` to ${dateText(phase.end)}` : ''}. Sets: ${phase.sets} Effort: ${phase.effort} Food: ${phase.food}` : 'The plan has not started yet.',
       ...(nextPhase ? [`Next phase: ${nextPhase.name}, from ${dateText(nextPhase.start)}.`] : []),
       `Training: ${plan.cycle.length} sessions a week in this order: ${order}. Gym days: ${gymDays.join(', ')}. A missed session stays next in line, so the order never skips a session.`,
+      `Cardio: easy cardio (stationary bike or a brisk flat treadmill walk, no running) after every workout. ${rules.cardioMinutes(plan, key)} minutes now, ${rules.CARDIO_SHORT} in the first week and on a Minimum day, then ${rules.CARDIO_START} minutes with ${rules.CARDIO_STEP} more every ${rules.CARDIO_STEP_WEEKS} weeks up to ${rules.CARDIO_CAP}. Effort: you can talk but not sing.`,
       'Weight jumps: a lift keeps its weight until every planned set reaches the top of its rep range, then goes up by the smallest step. A light set before the first proper set is a warm-up and does not count.',
     );
   }
@@ -227,22 +195,6 @@ export function exportText(c, coach, { full = true } = {}) {
     push('');
   }
 
-  // ----- Lifts -----
-  const trends = liftTrends(c);
-  if (trends.length) push('LIFTS, first time against the latest (deload days and alternatives left out)', ...trends, '');
-  const recent = Object.keys(c.data.days).filter(rules.isDay).sort().reverse().filter((k) => c.data.days[k].workout?.finished).slice(0, 4).reverse();
-  if (recent.length) {
-    push('RECENT SESSIONS, set by set (weight x reps)');
-    for (const k of recent) {
-      const wk = c.data.days[k].workout;
-      push(`${short(k)}, ${SESSION_NAME(plan, wk.session)}${wk.minimum ? ' (minimum)' : ''}${wk.half ? ' (deload, lighter on purpose)' : ''}`);
-      for (const [id, lift] of Object.entries(wk.lifts ?? {})) {
-        const sets = rules.setsOf(lift);
-        if (!sets.length) continue;
-        const range = rangeOf(id);
-        push(`  ${liftName(id)}${lift.alt ? ' (alternative used)' : ''}${range ? `, ${range[0]} to ${range[1]} reps` : ''}${lift.planned ? `, ${lift.planned} sets planned` : ''}: ${rules.setsText(sets)}`);
-      }
-    }
-  }
+  push('LIFTS: exercises are no longer logged set by set. A workout is marked done or minimum, so there are no weights or reps in this data.', '');
   return L.filter((x, i, a) => !(x === '' && a[i - 1] === '')).join('\n').trim();
 }

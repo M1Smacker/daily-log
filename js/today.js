@@ -6,6 +6,7 @@ import { ui, ctx } from './state.js';
 import { todayCardHtml } from './coach-ui.js';
 import { WEEK } from './coach-constants.js';
 import * as coach from './coach.js';
+import { cardioCard, finishDay } from './workout.js';
 import {
   view, esc, num, fmt, shortDate, longDate, litres, DOW, TICK, CHEVRON,
   actions, forms, app, openSheet, closeSheet, fill, field, readNumber,
@@ -155,23 +156,6 @@ function carriedNote(c, days) {
     </div>`;
 }
 
-// Lifts were logged on a day that was never finished, so the app reads it as missed. Ask, once.
-function unfinishedCards(c) {
-  return rules.unfinishedDays(c.data.days, c.log, c.key).slice(0, 2).map((u) => {
-    const s = u.session && c.plan.sessions[u.session];
-    const whole = Boolean(s) && u.lifts >= s.exercises;
-    return `
-    <section class="card raised">
-      <div class="card-title">${longDate(u.key)}: not finished</div>
-      <div class="muted" style="font-size:14px">You logged ${u.lifts} ${u.lifts === 1 ? 'lift' : 'lifts'}${s ? ` of ${esc(s.name)}` : ''} but never tapped Full session or Minimum, so the app counts that day as missed. What was it?</div>
-      <div class="pair">
-        <button type="button" class="btn primary" data-act="set-day" data-type="${whole ? 'done' : 'min'}" data-day="${u.key}">${whole ? 'Count it as done' : 'Count it as a minimum session'}</button>
-        <button type="button" class="btn" data-act="set-day" data-type="missed" data-day="${u.key}">Leave it as missed</button>
-      </div>
-    </section>`;
-  }).join('');
-}
-
 // The morning weigh-in, at the top, with the box right there. It is the one daily number the
 // Coach cannot work without, and a card at the bottom of the page was easy to walk past.
 // When the Coach is not reading weight yet, say the date it starts. "No verdict yet" on its own
@@ -231,10 +215,10 @@ function nextSession(c, days, run) {
         <div class="muted" style="font-size:14px">${nextLine}</div>
         <div class="tear"></div>
         <div class="pair">
-          <button type="button" class="btn primary" data-act="start-workout">Recap</button>
+          <button type="button" class="btn" data-act="start-workout">Open the workout</button>
           <button type="button" class="btn" data-act="mark-today" data-type="clear">Undo</button>
         </div>
-      </section>`;
+      </section>` + cardioCard(c, c.key);
   }
   if (!next) return '';
   // A session picked for today (or already started today) is the one the card shows.
@@ -244,7 +228,6 @@ function nextSession(c, days, run) {
   const when = next.key === c.key ? 'today' : fmt(next.key, { weekday: 'long' });
   const restDay = todayDay?.state === 'rest';
   const after = c.plan.cycle[(c.plan.cycle.indexOf(next.session) + 1) % c.plan.cycle.length];
-  const lockedIn = Object.values(c.data.days[c.key]?.workout?.lifts ?? {}).some((l) => rules.setsOf(l).length > 0);
   const pick = picked ? ` data-session="${picked}"` : '';
   return carriedNote(c, days) + `
     <section class="card ticket">
@@ -263,12 +246,13 @@ function nextSession(c, days, run) {
       ${restDay ? `<div class="note">Today is a rest day. If you train anyway it takes ${esc(c.plan.sessions[next.session].name)}, and ${fmt(next.key, { weekday: 'long' })} moves up to ${esc(c.plan.sessions[after].name)}.</div>` : ''}
       <div class="tear"></div>
       <div class="pair">
-        <button type="button" class="btn primary" data-act="start-workout"${pick}>Start session</button>
-        <button type="button" class="btn" data-act="start-workout" data-minimum="true"${pick}>Minimum</button>
+        <button type="button" class="btn primary" data-act="today-done" data-minimum="false" data-session="${shown}">Full workout done</button>
+        <button type="button" class="btn" data-act="today-done" data-minimum="true" data-session="${shown}">Minimum done</button>
       </div>
-      <div class="rule-note">Minimum: the first ${rules.MIN_EXERCISES} lifts, about 30 minutes. It counts as a full session.</div>
-      ${next.key === c.key && !lockedIn ? '<button type="button" class="btn quiet" data-act="mark-today" data-type="missed">Not training today</button>' : ''}
-      ${lockedIn ? '' : '<button type="button" class="link" data-act="pick-session">Do a different session</button>'}
+      <button type="button" class="btn quiet" data-act="start-workout"${pick}>See the exercises</button>
+      <div class="rule-note">Minimum: the first ${rules.MIN_EXERCISES} exercises, 2 sets each, about 30 minutes. It counts as a full workout. Cardio comes after the weights.</div>
+      ${next.key === c.key ? '<button type="button" class="btn quiet" data-act="mark-today" data-type="missed">Not training today</button>' : ''}
+      <button type="button" class="link" data-act="pick-session">Do a different session</button>
       <div class="small muted">Sessions in the last 14 days: ${rules.sessionsIn14(c.log, c.key)}.${focusOn(c) ? ' No target in your two easy weeks: go when you can.' : ''} A missed day never doubles up. The same session just stays next in line.</div>
     </section>`;
 }
@@ -424,6 +408,7 @@ function smallCards(c) {
         ${easy ? '<span class="small muted sub">Not counted in your two easy weeks. Log them if you like.</span>' : `
         <span class="small muted sub">of ${num(stepGoal)} today${stepGoal < c.plan.steps.target ? `. Up ${num(c.plan.steps.weeklyAdd)} every ${DOW_LONG[rules.weekday(c.plan.start)]}, to ${num(c.plan.steps.target)}.` : '. The full target.'}</span>
         <div class="bar">${fill('steps', steps, stepGoal)}</div>`}
+        <span class="small muted sub">Hot out? Walk early, late or indoors.</span>
         <button type="button" class="btn compact" data-act="open-steps">${d.steps == null ? 'Add steps' : 'Update'}</button>
       </section>
       <section class="card mini">
@@ -456,7 +441,7 @@ export function todayBody() {
   const c = ctx();
   const days = rules.schedule(c.plan, c.log, c.key);
   const run = rules.missedRun(days, c.key);
-  return weighInCard(c) + focusCard(c) + focusOffer(c) + yesterdayPrompt(c) + weekCard(c, days) + unfinishedCards(c) + gapOffer(c, run) + finishOffer(c) + todayCardHtml(c) + nextSession(c, days, run) +
+  return weighInCard(c) + focusCard(c) + focusOffer(c) + yesterdayPrompt(c) + weekCard(c, days) + gapOffer(c, run) + finishOffer(c) + todayCardHtml(c) + nextSession(c, days, run) +
     calories(c, rules.totals(c.day.food ?? [])) + smallCards(c) +
     '<div class="status" data-sync></div>';
 }
@@ -484,6 +469,15 @@ actions['toggle-calendar'] = () => {
 };
 
 actions['mark-today'] = (el) => setSession(ctx().key, el.dataset.type);
+// One tap from Today. The session is the one the card shows, so the cycle carries on from it.
+actions['today-done'] = (el) => {
+  const c = ctx();
+  const id = c.plan.sessions[el.dataset.session] ? el.dataset.session : null;
+  if (!id) return;
+  finishDay(c.key, id, el.dataset.minimum === 'true');
+  requestAnimationFrame(() => document.getElementById('cardio-card')
+    ?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+};
 
 actions['open-day'] = (el) => {
   const c = ctx();

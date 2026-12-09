@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.21.0
+
+**A simpler workout, and cardio after every one.** Aimed at losing weight and belly fat.
+
+- **Exercises are no longer logged.** The Workout screen is a list: each exercise with its sets and reps, and a Swap button. Tap an exercise for the form video, the rest timer and the swap. Weights go by feel: stop a few reps short, and add reps or weight when it feels easy.
+- **Two buttons, on Today and on the Workout screen:** Full workout done and Minimum done. Both count in full. After Full workout done the screen moves on to the cardio.
+- **Swap for today** puts the listed alternative in for this workout only. The permanent "my gym does not have this" swap is still there.
+- **Cardio after every workout** (stationary bike, or a brisk walk on the flat treadmill, no running). The first week back is 10 minutes, then 20, with 5 more every 2 weeks up to 30. A Minimum day gets 10. One tap on Bike or Treadmill logs the day's minutes. Rest days stay steps only. The food target does not change: cardio is never eaten back.
+- **The exercise lists are shorter** so a gym day with cardio fits in about 75 minutes.
+- **The Coach** reads workouts done (full or minimum), cardio, waist, weight and steps. It no longer reads lifts. With no food logged it says plainly that it cannot see food and cannot judge it. The 150 kcal stall rule is unchanged.
+- **Removed:** set, rep and weight entry, the recap, "same as last time", warm-up sets, the lifts card on Progress, and the unfinished-lifts card. Lifts already logged stay stored and hidden. Nothing was deleted.
+- **Guide** rewritten for the new workout, the cardio and the sleep note. The Steps card says to walk early, late or indoors in the heat.
+- Needs no database change: the only new stored value is `cardioFrom` in the plan document, which the rules already allow.
+
 ## 0.20.0
 
 **View only, no login.** At the owner's request, anyone with the link can now look at the app without signing in.

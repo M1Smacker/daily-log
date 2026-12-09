@@ -1,8 +1,6 @@
 // The guide: short explanations of the parts of the plan that are easy to forget.
 // Taken from the research plan. Phase entries are built from plan.js, not written here.
 
-import { WARMUP_SHARE } from './rules.js';
-
 export const topics = [
   {
     group: 'In the gym',
@@ -22,27 +20,24 @@ export const topics = [
       {
         title: 'The jump rule',
         body: `
-          <p>Every exercise has a rep range, for example 8 to 12. Keep the same weight until you hit the top of the range on every set, at the effort the phase asks for.</p>
-          <p>Next session, go up by the smallest jump you can and work back up from the bottom of the range. Then repeat.</p>
+          <p>The app does not log your sets, so it cannot tell you when to go up. You decide, with one rule.</p>
+          <p>Every exercise has a rep range, for example 8 to 12. When every set reaches the top of the range and still feels easy, go up by the smallest jump you can next time and work back up from the bottom of the range.</p>
           <ul>
             <li>Barbells and the Smith machine: 2.5 kg. Machines: one pin. Dumbbells: the next pair up.</li>
-            <li>Barbell weights include the bar. Dumbbell weights are for one dumbbell.</li>
-            <li>If the next jump is a big step (common on small lifts like lateral raises), go a few reps past the top of the range first.</li>
-            <li>At the heaviest dumbbell, switch to the listed alternative so the lift can keep getting heavier.</li>
-            <li>If a lift goes backwards two sessions in a row outside a deload, check sleep and food first. If those are fine, take an early deload week.</li>
-          </ul>`,
+            <li>A set that feels easy also means one more rep next time. Reps and weight both build muscle, so either counts as progress.</li>
+            <li>Stopping a few reps short of failing works about as well as going to the limit, and recovers faster.</li>
+            <li>If a lift feels worse two sessions running, check sleep and food first.</li>
+          </ul>
+          <p>To remember what you used, write the weights in your phone notes. The app leaves that to you.</p>`,
       },
       {
         title: 'Using the app at the gym',
         body: `
-          <p>Open the Workout tab once when you arrive. The session sheet shows every lift with today's weight, sets, reps and rest.</p>
-          <p>When you finish a lift, tap it and log it while you still remember it. The weight is already filled in. Tap the reps you got for each set. It saves as you tap, and the lift gets a tick. If it was exactly what you did last time, "Same as last time" puts it all down in one tap. If the weight was different, change it in the box.</p>
-          <p>When you are done, tap Full session or Minimum. That one tap marks the day.</p>
-          <p>The recap after it has everything you logged already in it. Fill in what you did not log, fix anything that is wrong, and tap Save recap. If every set reached the top of the range, the next sheet shows a heavier weight.</p>
-          <p>Try to use one weight for all the sets of a lift. If you did change it, the app goes by the weight you did the most sets with. A heavier set counts as done if it got at least the bottom of the rep range. A lighter set means the weight stays for now.</p>
-          <p>Skip the logging and the recap and the day still counts. The app just cannot move your weights up without them.</p>
-          <p>Log your warm-ups if you want them. A light set done before your first proper set, under ${Math.round(WARMUP_SHARE * 100)}% of your heaviest that day, is kept but never counted for or against your next weight. A lighter set after the work has started is a back-off set, and that does count.</p>
-          <p>Your day turns over at 4 am by default, not midnight, so a late night still belongs to the day before. The hour is yours to change, under Day rollover in Settings. If a session runs past it the later sets land on the new day, and the sheet says so while it is happening.</p>`,
+          <p>Open the Workout tab, or just the card on Today. The list shows each exercise with its sets and reps. Tap one for a form video, a rest timer and the swap.</p>
+          <p>Swap for today puts the listed alternative in for this workout only. Next time it is back to normal. If your gym does not have an exercise at all, swap it for good from the same place.</p>
+          <p>When you finish, tap Full workout done, or Minimum done on a bad day. Both count in full. Then the screen moves on to the cardio.</p>
+          <p>Nothing else is logged. If you want to remember your weights, use your phone notes.</p>
+          <p>Your day turns over at 4 am by default, not midnight, so a late night still belongs to the day before. The hour is yours to change, under Day rollover in Settings.</p>`,
       },
       {
         title: 'Order and rest',
@@ -54,7 +49,7 @@ export const topics = [
       {
         title: 'Starting weights',
         body: `
-          <p>The first time you do a lift, pick a weight where the first set leaves 3 or 4 reps in the tank. Too light is fine. The jump rule will catch you up within a couple of weeks.</p>
+          <p>Coming back after a break, pick weights that leave 3 or 4 reps in the tank on every set. The first week back is easy on purpose, with 10 minutes of cardio. Too light is fine. You will catch up within a couple of weeks.</p>
           <p>Starting too heavy is the usual way people get crippling soreness and skip the next session.</p>`,
       },
     ],
@@ -91,6 +86,8 @@ export const topics = [
         title: 'If you feel off',
         body: `
           <p>If you feel dizzy, faint or unusually exhausted, or your mood or study focus crashes, eat at maintenance for a week and see a doctor.</p>
+          <p>Chest pain, or dizziness while you exercise, means stop and see a doctor before you do more.</p>
+          <p>Sleep is part of the plan. In one small study, nights of 4 hours added belly fat, mostly because people ate more. Aim for 7 hours or more. The app does not track sleep.</p>
           <p>Your health and your exams come before any weight target. Nothing in this app is medical advice.</p>`,
       },
     ],
@@ -121,13 +118,11 @@ export const topics = [
         body: `
           <p>The Coach checks what you did against the plan, so you do not have to ask anyone. It uses fixed rules from your plan, worked out on your phone. There is no AI in it, it needs no internet, and it only reads what you logged.</p>
           <ul>
-            <li><b>After a lift:</b> was the weight right for the rep range? It looks at your first set at the working weight. Too light says so and what comes next, too heavy says so too.</li>
-            <li><b>Sets:</b> a note when you did more or fewer sets than the sheet asked for. One extra set is always fine.</li>
             <li><b>Each morning:</b> yesterday's food against your targets. A day with too little logged is not judged and not counted.</li>
-            <li><b>Each Thursday:</b> the week before. Your weight trend, food, sessions and lifts, with one verdict and at most two things to do.</li>
+            <li><b>Each Thursday:</b> the week before. Your weight trend, waist, food, workouts, cardio and steps, with one verdict and at most two things to do.</li>
             <li><b>The briefing:</b> on Progress, above the week. Four short parts: where you are, what is working, the one thing to fix and what comes next. It changes once a week, on Thursday, so there is nothing to check in between.</li>
           </ul>
-          <p>It cannot see your form, how hard a set felt, or food you did not log. For anything odd, use the Copy button on Progress and ask Claude.</p>
+          <p>It cannot see your form, how hard a set felt, or food you did not log. If you log no food at all, it judges the rest and says it cannot see food. For anything odd, use the Copy button on Progress and ask Claude.</p>
           <p>It never suggests under 1,800 kcal, more than 1 kg a week of loss, or cutting protein.</p>`,
       },
       {
@@ -225,10 +220,16 @@ export const topics = [
       {
         title: 'Steps and cardio',
         body: `
-          <p>Steps come first. The target starts low and rises by 1,000 a week, so it is always within reach. In the heat, use the gym treadmill at a brisk walk or walk after sunset.</p>
-          <p>On top of that, 2 to 3 easy bike sessions a week of 25 to 30 minutes, at a pace where you can still talk in sentences.</p>
-          <p>From the Build phase there is an optional interval session: 5 minutes easy, 8 rounds of 20 seconds hard and 100 seconds easy, then 5 minutes easy.</p>
-          <p>On a lifting day, cardio goes after the weights, never before. Keep it easy on leg days.</p>`,
+          <p>Cardio is easy, and it comes after the weights, never before. Research finds it is the most dependable way to shrink the deep fat around the belly. Weights keep your muscle while you do it.</p>
+          <ul>
+            <li><b>When:</b> after every workout, on the stationary bike or a brisk walk on the flat treadmill. No running.</li>
+            <li><b>How long:</b> the first week back is 10 minutes. Then 20 minutes, 5 more every 2 weeks, up to 30. A Minimum day gets 10.</li>
+            <li><b>How hard:</b> you can talk, but you could not sing. If you cannot talk, slow down.</li>
+            <li><b>Logging:</b> one tap on the Bike or Treadmill button after the workout.</li>
+          </ul>
+          <p>Cardio burns less than the machine says, because your body saves energy elsewhere. So do not eat it back. The food target stays the same.</p>
+          <p>Steps come first on days off. The target starts low and rises by 1,000 a week, up to 8,000. In the heat, walk early or late, or use the gym treadmill.</p>
+          <p>Later on you may be offered one short interval session a week. It is optional, and it takes more recovery.</p>`,
       },
       {
         title: 'Supplements',

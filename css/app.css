@@ -538,6 +538,9 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 .target small { font-size: 11px; color: var(--muted); white-space: nowrap; }
 .target.up b { color: var(--protein); }
 .sheet-more { display: flex; flex-direction: column; gap: 10px; padding: 0 0 14px 46px; }
+.min-line { margin: 0 0 2px 46px; padding: 6px 0 4px; border-top: 1px dashed var(--line-strong); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.sheet-lift.swapped .lift-n { background: var(--accent); color: var(--on-accent); }
+.target small svg { width: 16px; height: 16px; }
 .recap-row { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); }
 .recap-row:first-child { border-top: 0; }
 /* The recap: one line per set. The set number, its weight, its reps. */

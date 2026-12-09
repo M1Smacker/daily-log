@@ -1,11 +1,9 @@
 // The Progress screen: weight against the plan, waist, sessions, phases, the stall check,
-// lifts, photo reminders, the week in numbers, and getting your data out.
+// photo reminders, the week in numbers, and getting your data out.
 
 import * as rules from './rules.js';
 import * as store from './store.js';
 import { ctx } from './state.js';
-import { sessions } from './exercises.js';
-import { logged, asSets } from './workout.js';
 import { esc, num, fmt, shortDate, litres, actions, forms, openSheet, field, readNumber } from './ui.js';
 import { weekCardHtml, briefingCardHtml, coachForExport } from './coach-ui.js';
 import { exportText, csvText } from './export-text.js';
@@ -14,9 +12,6 @@ import { DAY as COACH_DAY, WEEK as COACH_WEEK } from './coach-constants.js';
 
 const DOW_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-const LIFT_NAMES = Object.fromEntries(Object.values(sessions).flat().map((e) => [e.id, e.name]));
-// A swapped lift's id is the original id, then '~', then the new name in lower case.
-const liftName = (id) => LIFT_NAMES[id] ?? (id.includes('~') ? id.split('~')[1].replace(/-/g, ' ').replace(/^./, (ch) => ch.toUpperCase()) : id);
 const dayKcal = (d) => rules.totals(d.food ?? []);
 // A day's food counts towards an average only when enough was logged to judge it: the same rule
 // the Coach uses, so the numbers on this screen and the Coach's never disagree.
@@ -140,40 +135,6 @@ function phasesCard(c) {
     </section>`;
 }
 
-// ----- Lifts -----
-
-function liftsCard(c) {
-  const history = {};
-  for (const k of Object.keys(c.data.days).sort()) {
-    const w = c.data.days[k].workout;
-    for (const [id, lift] of Object.entries(w?.lifts ?? {})) {
-      if (!logged(lift) || lift.alt || w.half) continue;
-      const sets = asSets(lift);
-      // The best set of the day. Bodyweight lifts have no weight, so their line follows the
-      // fewest reps on any set.
-      const weighted = sets.some((s) => s.kg > 0);
-      const best = weighted ? sets.reduce((a, s) => (rules.bestSet([s]) > rules.bestSet([a]) ? s : a)) : { reps: Math.min(...sets.map((s) => s.reps)) };
-      (history[id] ??= []).push({ key: k, top: best, score: weighted ? rules.bestSet(sets) : best.reps });
-    }
-  }
-  const rows = Object.entries(history).filter(([, h]) => h.length >= 2).map(([id, h]) => {
-    const scores = h.map((x) => x.score);
-    const lo = Math.min(...scores), hi = Math.max(...scores);
-    const pts = scores.map((s, i) => `${(i / (scores.length - 1)) * 76 + 2},${hi === lo ? 12 : (22 - ((s - lo) / (hi - lo)) * 20).toFixed(1)}`).join(' ');
-    const show = (t) => (t.kg ? `${t.kg} x ${t.reps}` : `${t.reps} reps`);
-    return `
-      <div class="lift-line">
-        <span><b>${esc(liftName(id))}</b><small>${show(h[0].top)} to ${show(h.at(-1).top)}, ${h.length} sessions</small></span>
-        <svg viewBox="0 0 80 24" width="80" height="24" aria-hidden="true"><polyline points="${pts}" class="avg-line"/></svg>
-      </div>`;
-  }).join('');
-  return `
-    <section class="card">
-      <span class="card-title">Lifts</span>
-      ${rows || '<div class="muted">One line per lift. Each appears after your second session of that lift.</div>'}
-    </section>`;
-}
-
 // ----- Photos, the week -----
 
 function photosCard(c) {
@@ -268,7 +229,7 @@ export function progressBody() {
   const c = ctx();
   const days = rules.schedule(c.plan, c.log, c.key);
   return weightCard(c) + `<div class="grid2">${waistCard(c)}${sessionsCard(c, days)}</div>` +
-    briefingCardHtml(c) + weekCardHtml(c) + weekCard(c, days) + liftsCard(c) + phasesCard(c) + photosCard(c) + dataCard();
+    briefingCardHtml(c) + weekCardHtml(c) + weekCard(c, days) + phasesCard(c) + photosCard(c) + dataCard();
 }
 
 // ----- Handlers -----

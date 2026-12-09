@@ -419,7 +419,7 @@ function randomLog(rnd) {
 }
 
 test('stress: every briefing agrees with its card, keeps to its size, and holds still between reads', () => {
-  const rnd = rng(909);
+  const rnd = rng(Number(process.env.SEED ?? 910));
   const reached = new Set();
   let quietSeen = 0;
   for (let person = 0; person < 8; person++) {

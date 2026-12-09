@@ -90,19 +90,19 @@ test('export: maintenance, the pace and the safety limits are there, worked out'
   assert.match(text, /never under 1,800 kcal, never more than 1 kg a week of loss, never less protein/);
 });
 
-test('export: every weigh-in, the waist, and each lift first against latest with its rep range', () => {
+test('export: every weigh-in and the waist, and a note that lifts are no longer logged', () => {
   const c = person();
   const text = exportText(c, coachFor(c));
   assert.match(text, /Every weigh-in \(date, kg\): Sun 11 Oct 90\.1\./);
   assert.match(text, /Waist \(date, cm\): Sat 17 Oct 98\./);
-  assert.match(text, /Leg curl \(\d+ to \d+ reps\): first Sat 10 Oct, 16 kg x 8, 8, 8\. Latest Sat 17 Oct, 18 kg x 9, 8\. Done 2 times\./);
-  assert.match(text, /Lat pulldown \(8 to 12 reps\): done once, Thu 8 Oct, 40 kg x 12, 10/);
+  assert.match(text, /exercises are no longer logged set by set/);
+  assert.doesNotMatch(text, /Leg curl|Lat pulldown/);
 });
 
-test('export: a day with lifts logged but never finished says so, and a missed gym day too', () => {
-  const c = person({ '2026-10-16': { workout: { session: 'lowerB', lifts: { 'leg-curl': lift(16, 8) } } } });
+test('export: the cardio plan is told, and a missed gym day says so', () => {
+  const c = person();
   const text = exportText(c, coachFor(c));
-  assert.match(text, /Fri 16 Oct, [^\n]*lifts logged, not finished/);
+  assert.match(text, /Cardio: easy cardio \(stationary bike or a brisk flat treadmill walk, no running\) after every workout\. 10 minutes now, 10 in the first week/);
   assert.match(text, /Tue 13 Oct, [^\n]*missed, nothing logged/);
   assert.match(text, /Thu 15 Oct, [^\n]*missed$/m);
 });

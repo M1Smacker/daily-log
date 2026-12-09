@@ -140,13 +140,18 @@ export const WORDS = {
     }[n.band]} (${n.rate >= 0 ? 'down' : 'up'} ${dec(abs(n.rate1 ?? n.rate), 1)}% a week).`
     : `Weight: average ${kg(n.avg)} from ${n.weighIns} weigh-in${n.weighIns === 1 ? '' : 's'} that week. Too early to name a pace.`),
   F2: (n) => (n.kcal == null
-    ? `Food: enough was logged on ${n.days} day${n.days === 1 ? '' : 's'} of that week, which is too few for an average.`
+    ? (n.days === 0
+      ? 'Food: no day that week had enough logged, so I cannot see your food and cannot judge it.'
+      : `Food: enough was logged on ${n.days} day${n.days === 1 ? '' : 's'} of that week, which is too few for an average.`)
     : `Food: averaged ${k(n.kcal)} kcal from ${n.days} days, against ${k(n.T)}.`),
   F3: (n) => `Protein: ${k(n.g)} g average from ${n.days} days.`,
   F4: (n) => `Fibre: ${k(n.g)} g average from ${n.days} days.`,
   F5: (n) => `Water: ${dec(n.ml / 1000, 1)} L average over ${n.days} days.`,
   F6: (n) => `Steps: ${k(n.steps)} average over ${n.days} days, against ${k(n.goal)}.`,
   F7: (n) => (n.done > n.of ? `Sessions: ${n.done}, with ${n.of} planned.` : `Sessions: ${n.done} of ${n.of}. A Minimum session counts as a full one.`),
+  F11: (n) => (n.sessions === 0
+    ? `Cardio: none logged. The plan asks for easy cardio after each of your ${n.workouts} ${n.workouts === 1 ? 'workout' : 'workouts'}.`
+    : `Cardio: ${n.sessions} ${n.sessions === 1 ? 'session' : 'sessions'}, ${n.minutes} minutes, after ${n.workouts} ${n.workouts === 1 ? 'workout' : 'workouts'}.`),
   F8: (n) => `Lifts: ${n.up} up, ${n.held} held, ${n.down} down, out of ${n.total}. Holding strength in a deficit is a win.`,
   F9: (n) => `Waist: ${n.cm <= 0 ? 'down' : 'up'} ${dec(abs(n.cm), 1)} cm since ${dateText(n.from)}.`,
   F10: (n, ctx = {}) => (abs(n.diff) < 0.05

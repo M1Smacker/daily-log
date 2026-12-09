@@ -60,10 +60,10 @@ export const plan = {
   weekdays: { 4: 'upperA', 6: 'lowerA', 0: 'upperB', 2: 'lowerB' },
 
   sessions: {
-    upperA: { name: 'Upper A', short: 'Up A', about: 'Back and triceps', exercises: 8, minutes: 70 },
-    lowerA: { name: 'Lower A', short: 'Low A', about: 'Legs with a quad focus, plus abs', exercises: 7, minutes: 65 },
-    upperB: { name: 'Upper B', short: 'Up B', about: 'Chest, shoulders and biceps', exercises: 9, minutes: 75 },
-    lowerB: { name: 'Lower B', short: 'Low B', about: 'Hamstrings, glutes, calves, abs and forearms', exercises: 8, minutes: 70 },
+    upperA: { name: 'Upper A', short: 'Up A', about: 'Back and triceps', exercises: 6, minutes: 55 },
+    lowerA: { name: 'Lower A', short: 'Low A', about: 'Legs with a quad focus, plus abs', exercises: 5, minutes: 45 },
+    upperB: { name: 'Upper B', short: 'Up B', about: 'Chest, shoulders and biceps', exercises: 6, minutes: 55 },
+    lowerB: { name: 'Lower B', short: 'Low B', about: 'Hamstrings, glutes and calves', exercises: 5, minutes: 45 },
   },
 
   steps: { from: 5000, weeklyAdd: 1000, target: 8000 },

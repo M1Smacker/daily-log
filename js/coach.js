@@ -505,6 +505,12 @@ export function weekCheck({ key, days, T: setTarget, P, targets = {}, plan, targ
     lines.push(v('F6', w0.steps >= stepGoal ? 'good' : 'note', { steps: Math.round(w0.steps), days: w0.stepDays, goal: stepGoal }));
   }
   lines.push(v('F7', w0.sessions >= LINES.sessionsGood ? 'good' : w0.sessions >= LINES.sessionsNote ? 'note' : 'watch', { done: w0.sessions, of: sessionsPerWeek }));
+  // Easy cardio after every workout. Not read in a week that touches the easy fortnight.
+  const cardio = rules.cardioTotals(days, w0.from, w0.to);
+  if (!quiet && (w0.sessions >= 1 || cardio.sessions >= 1)) {
+    const level = cardio.sessions >= Math.max(1, Math.min(w0.sessions, sessionsPerWeek)) ? 'good' : 'note';
+    lines.push(v('F11', level, { sessions: cardio.sessions, minutes: cardio.minutes, workouts: w0.sessions }));
+  }
   const heldOnPurpose = w0.heldDays >= 4; // a deload or diet break week keeps its weights on purpose
   if (trends.total >= 1 && !heldOnPurpose) {
     const level = trends.down >= LINES.liftsDownWatch || trends.downTwice >= 1 ? 'watch' : trends.down >= LINES.liftsDownNote ? 'note' : 'good';
@@ -596,6 +602,6 @@ export const ALL_CODES = Object.freeze([
   'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11',
   'D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D6u', 'D7', 'D8', 'D9', 'DB',
   'W0', 'W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8', 'W8a', 'W8b', 'W8c', 'W9', 'W10', 'W11',
-  'F0', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10',
+  'F0', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11',
   'A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6',
 ]);

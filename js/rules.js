@@ -253,6 +253,8 @@ export function planFrom(base, saved) {
     plan.focus = { from: s.focus.from, to: s.focus.to, ...(s.focus.closed === true ? { closed: true } : {}) };
   }
   if (s.focusAsked === true) plan.focusAsked = true;
+  // The day the cardio plan began (the first cardio or workout logged after it arrived).
+  if (isDay(s.cardioFrom)) plan.cardioFrom = s.cardioFrom;
   // The dates are taken together or not at all.
   const end = s.end ?? base.end;
   const starts = s.phaseStarts ?? base.phases.map((p) => p.start);
@@ -261,6 +263,48 @@ export function planFrom(base, saved) {
     plan.phases = movePhases(base.phases, starts);
   }
   return plan;
+}
+
+// ----- Cardio -----
+// Easy cardio after every workout: a lighter first week, then 20 minutes, 5 more every two weeks,
+// up to 30. A Minimum day gets the short one. Nothing here is stored except plan.cardioFrom.
+
+export const CARDIO_SHORT = 10; // the first week, and a Minimum day
+export const CARDIO_START = 20;
+export const CARDIO_STEP = 5;
+export const CARDIO_STEP_WEEKS = 2;
+export const CARDIO_CAP = 30;
+export const CARDIO_TYPES = ['Bike', 'Treadmill walk'];
+
+// Whole weeks since the cardio plan began. 0 is the lighter first week, also before it has begun.
+export function cardioWeek(plan, key) {
+  const from = plan?.cardioFrom;
+  if (!isDay(from) || !isDay(key) || key < from) return 0;
+  return Math.floor(diffDays(key, from) / 7);
+}
+
+export const firstWeek = (plan, key) => cardioWeek(plan, key) === 0;
+
+// The minutes to aim for on a workout day.
+export function cardioMinutes(plan, key, minimum = false) {
+  if (minimum) return CARDIO_SHORT;
+  const w = cardioWeek(plan, key);
+  if (w === 0) return CARDIO_SHORT;
+  return Math.min(CARDIO_CAP, CARDIO_START + CARDIO_STEP * Math.floor((w - 1) / CARDIO_STEP_WEEKS));
+}
+
+// Cardio logged from `from` to `to`: { sessions, minutes }. Damaged entries are left out.
+export function cardioTotals(days, from, to) {
+  let sessions = 0;
+  let minutes = 0;
+  for (let k = from; k <= to; k = addDays(k, 1)) {
+    const list = days[k]?.cardio;
+    if (!Array.isArray(list)) continue;
+    for (const x of list) {
+      if (x && Number.isFinite(x.minutes) && x.minutes > 0) { sessions++; minutes += x.minutes; }
+    }
+  }
+  return { sessions, minutes };
 }
 
 // ----- Training -----
