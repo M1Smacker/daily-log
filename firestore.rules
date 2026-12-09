@@ -3,8 +3,9 @@ rules_version = '2';
 // Security rules for Daily log. The app's code is public, so these rules are the only
 // thing that keeps the data private.
 //
-// Everything is denied unless a rule below allows it. The only thing allowed is one
-// signed-in user reading and writing documents under their own id.
+// Everything is denied unless a rule below allows it. Anyone with the link may READ the
+// owner's profile, plan, days and foods (the owner chose this, so a relative can look at the
+// app without a login). Only the signed-in owner may WRITE, and only the owner may touch backups.
 //
 // The id below is the owner's Firebase user id. It is not a secret: it only says whose data this is.
 
@@ -16,6 +17,11 @@ service cloud.firestore {
       return request.auth != null
         && request.auth.uid == uid
         && uid == 'FfMux3rGlcZd5MYUWwbROelE44A3';
+    }
+
+    // Reading is open for the owner's log only.
+    function isOwnerLog(uid) {
+      return uid == 'FfMux3rGlcZd5MYUWwbROelE44A3';
     }
 
     function isDayKey(id) {
@@ -32,7 +38,7 @@ service cloud.firestore {
 
       // Profile and plan changes: two known documents, both small maps.
       match /meta/{doc} {
-        allow read: if isOwner(uid);
+        allow read: if isOwnerLog(uid);
         allow write: if isOwner(uid)
           && doc in ['profile', 'plan']
           && request.resource.data.size() <= 20;
@@ -40,7 +46,8 @@ service cloud.firestore {
 
       // One document per day.
       match /days/{day} {
-        allow read, delete: if isOwner(uid);
+        allow read: if isOwnerLog(uid);
+        allow delete: if isOwner(uid);
         allow create, update: if isOwner(uid)
           && isDayKey(day)
           && request.resource.data.keys().hasOnly([
@@ -68,7 +75,8 @@ service cloud.firestore {
 
       // Your own foods, and edits to the preloaded ones.
       match /foods/{food} {
-        allow read, delete: if isOwner(uid);
+        allow read: if isOwnerLog(uid);
+        allow delete: if isOwner(uid);
         allow create, update: if isOwner(uid)
           && food.size() <= 60
           && request.resource.data.size() <= 20

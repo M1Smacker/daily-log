@@ -20,6 +20,10 @@ const VERSION = 1;
 // snippet the Firebase console gives you.
 const SDK = 'https://www.gstatic.com/firebasejs/13.0.0';
 
+// Whose log is shown to a visitor who is not signed in. Same id the security rules are pinned to;
+// it only says whose data this is, and is not a secret.
+const OWNER = 'FfMux3rGlcZd5MYUWwbROelE44A3';
+
 const empty = () => ({ v: VERSION, profile: null, plan: {}, days: {}, foods: {} });
 let data = empty();
 let device = empty(); // what was on this device before login, uploaded once if the cloud is empty
@@ -34,7 +38,8 @@ let stop = [];
 //   confirmed  the server itself has answered about the profile, so "no profile" can be believed
 //   pending  some writes are saved on the phone but not yet on the server
 //   error    a plain message when something went wrong
-export const account = { cloud: Boolean(firebaseConfig), ready: !firebaseConfig, user: null, confirmed: false, pending: false, error: null };
+//   viewer   nobody is signed in: the owner's log is shown read-only, and nothing can be saved
+export const account = { cloud: Boolean(firebaseConfig), ready: !firebaseConfig, user: null, viewer: false, confirmed: false, pending: false, error: null };
 // Called when only the sync status changed, so the screen does not need a full redraw.
 export const hooks = { status: () => {} };
 
@@ -162,11 +167,12 @@ function onUser(user) {
   account.user = user ? { uid: user.uid, hasPassword: user.providerData.some((p) => p.providerId === 'password') } : null;
   account.pending = false;
   account.confirmed = false;
-  account.ready = !user;
-  if (!user) return onChange();
+  account.viewer = !user;
+  account.ready = false;
+  account.error = null;
 
   const { db, f } = fb;
-  const at = (...path) => ['users', user.uid, ...path];
+  const at = (...path) => ['users', user ? user.uid : OWNER, ...path];
   const loaded = {};
   const pending = {};
   let daysFromServer = false;
@@ -191,12 +197,18 @@ function onUser(user) {
     if (!account.ready) return hooks.status();
     // Both wait for the server's own word: an upload only into an account the server says is
     // empty, a backup only of days the server has sent.
-    const uploaded = account.confirmed && daysFromServer && uploadDeviceData();
-    if (daysFromServer) autoBackup(); // does nothing after the first one each day
+    const uploaded = !account.viewer && account.confirmed && daysFromServer && uploadDeviceData();
+    if (daysFromServer && !account.viewer) autoBackup(); // does nothing after the first one each day
     if (changed || nowReady || confirmedNow || uploaded) onChange();
     else hooks.status();
   };
-  const fail = () => { account.error = 'The database refused the request. The security rules may not be published yet.'; account.ready = true; onChange(); };
+  const fail = () => {
+    account.error = account.viewer
+      ? 'This log is not open for viewing right now. The owner can sign in below.'
+      : 'The database refused the request. The security rules may not be published yet.';
+    account.ready = true;
+    onChange();
+  };
   const opts = { includeMetadataChanges: true };
   const map = (snap) => { const out = {}; snap.forEach((d) => { out[d.id] = d.data(); }); return out; };
   stop = [
@@ -251,17 +263,20 @@ const refused = () => { account.error = 'The database refused the last save, so 
 
 export const get = () => data;
 export function setProfile(profile) {
+  if (account.viewer) return;
   data.profile = { v: VERSION, ...profile };
   write(['meta', 'profile'], data.profile);
   onChange();
 }
 export function setPlan(patch) {
+  if (account.viewer) return;
   data.plan = { ...data.plan, ...patch };
   write(['meta', 'plan'], firebaseConfig ? patch : data.plan, Object.keys(patch));
   onChange();
 }
 // quiet saves without redrawing the screen, for typing into a field that must keep focus.
 export function setDay(key, patch, quiet = false) {
+  if (account.viewer) return;
   data.days[key] = { ...data.days[key], ...patch };
   write(['days', key], firebaseConfig ? patch : data.days[key], Object.keys(patch));
   if (!quiet) onChange();
@@ -271,7 +286,7 @@ export function setDay(key, patch, quiet = false) {
 // same time, or one that was offline, cannot wipe each other's entries.
 // To remove, pass the entries as they are in memory: the database matches them whole.
 export function changeList(key, field, items, remove = false) {
-  if (!items.length) return;
+  if (!items.length || account.viewer) return;
   const now = data.days[key]?.[field] ?? [];
   const ids = new Set(items.map((x) => x.id));
   data.days[key] = { ...data.days[key], [field]: remove ? now.filter((x) => !ids.has(x.id)) : [...now, ...items] };
@@ -282,6 +297,7 @@ export function changeList(key, field, items, remove = false) {
   onChange();
 }
 export function setFood(id, food) {
+  if (account.viewer) return;
   if (food) data.foods[id] = food;
   else delete data.foods[id];
   write(['foods', id], food ?? null);
@@ -317,6 +333,7 @@ export async function signInEmail(email, password) {
 // Adds a password to the account that is signed in, so the same account, with the same data,
 // can also be opened with its email and that password. Returns null, or a sentence to show.
 export async function addPassword(password) {
+  if (account.viewer) return 'Sign in as the owner first.';
   const user = fb.auth.currentUser;
   if (!user?.email) return 'Sign in with Google first.';
   try {
@@ -425,6 +442,7 @@ export async function restore(text) {
   const read = readBackup(text);
   if (read.error) return read;
   if (readOnly) return { error: 'Refresh the app to update it first.' };
+  if (account.viewer) return { error: 'This is view only. Sign in as the owner to restore.' };
   // Offline, the database only queues the work: nothing would seem to happen, and then the
   // restore would go through by itself whenever the connection came back.
   if (firebaseConfig && !navigator.onLine) return { error: 'Restoring needs the internet. Go online, then try again.' };

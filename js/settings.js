@@ -125,7 +125,8 @@ export function settingsBody() {
     </section>
     <section class="card">
       <span class="card-title">Account</span>
-      ${store.account.cloud ? `
+      ${store.account.viewer ? '<div class="muted" style="font-size:14px">View only. Nobody is signed in, so nothing can be changed or saved here.</div>'
+      : store.account.cloud ? `
         <div class="muted" style="font-size:14px">Signed in. Your data is in your own private database and on this phone for offline use.</div>
         <label class="field"><span>Your user id</span>
           <input type="text" readonly value="${esc(store.account.user?.uid ?? '')}" aria-label="Your user id">
@@ -137,7 +138,7 @@ export function settingsBody() {
     </section>
     <section class="card">
       <span class="card-title">Phone sign-in</span>
-      ${!store.account.cloud ? '<div class="muted" style="font-size:14px">Needs a login to be set up first.</div>'
+      ${!store.account.cloud || store.account.viewer ? '<div class="muted" style="font-size:14px">Needs a login to be set up first.</div>'
       : store.account.user?.hasPassword
         ? '<div class="muted" style="font-size:14px">This account has a password. On your phone, sign in with your Google email address and that password.</div>'
         : `<form class="stack" data-form="add-password" novalidate>

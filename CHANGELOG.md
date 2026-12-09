@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.20.0
+
+**View only, no login.** At the owner's request, anyone with the link can now look at the app without signing in.
+
+- **Reading is open, writing is not.** Nobody signed in sees the owner's log, but every save is blocked in the app and in the security rules. A stray tap cannot change or wipe anything.
+- **A "View only" note** sits at the top of every screen, with an "Owner sign in" button. Settings says the same.
+- **Backups stay private.** Only the owner can read or write the daily backups.
+- **Needs one step by the owner:** publish the new `firestore.rules` in the Firebase console (Firestore, Rules). Until then a visitor sees the sign-in screen, and the owner is not affected.
+- Anyone who can read the public code can also read the log straight from the database, with or without the app.
+
 ## 0.19.0
 
 Two easy weeks, a nudge for a day with nothing logged, and a new "Copy my data for Claude".

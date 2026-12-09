@@ -45,6 +45,7 @@ function frame(c, title, body, { sub, back = false, bare = false } = {}) {
           <h1>${title}</h1>
         </div>
       </header>
+      ${bare || !store.account.viewer ? '' : `<div class="note warn"><b>View only</b>You are looking at a log. Nothing you tap here is saved.<button type="button" class="btn" data-act="owner-signin">Owner sign in</button></div>`}
       ${body}
     </div>`;
 }
@@ -90,12 +91,14 @@ function render(nav = true) {
 
   // With a Firebase config, nothing shows until the login has been checked and you are signed in.
   const acc = store.account;
-  if (acc.cloud && (!acc.ready || !acc.user)) {
+  if (acc.user) ui.signingIn = false;
+  // Nobody signed in: the log is shown read-only, unless the owner asked to sign in or it could not be read.
+  if (acc.cloud && (!acc.ready || (!acc.user && (ui.signingIn || acc.error || !c.profile)))) {
     tabs.hidden = true;
     ui.enter = '';
     const body = !acc.ready
       ? '<div class="muted" style="font-size:16px">Loading your data.</div>'
-      : `<div class="muted" style="font-size:16px">Your data is private to your own account. Sign in to open it.</div>
+      : `<div class="muted" style="font-size:16px">Sign in to change your log.</div>
          ${acc.error ? `<div class="form-error" role="alert">${esc(acc.error)}</div>` : ''}
          ${acc.error?.startsWith('Could not load') ? '' : `
            <form class="card" data-form="sign-in" novalidate>
@@ -109,6 +112,7 @@ function render(nav = true) {
              <button class="btn primary">Sign in</button>
            </form>
            <button type="button" class="btn" data-act="sign-in">Sign in with Google</button>
+           ${acc.viewer && !acc.error ? '<button type="button" class="btn" data-act="viewer-back">Back to view only</button>' : ''}
            <div class="small muted">Google sign-in works on a computer. On an iPhone, use the email and password: set the password once in Settings on a computer.</div>`}`;
     frame(c, 'Daily log', body, { sub: acc.ready ? 'Sign in' : 'One moment', bare: true });
     return;
@@ -170,6 +174,8 @@ function render(nav = true) {
 
 app.redraw = () => render(false);
 actions['sign-in'] = () => store.signIn();
+actions['owner-signin'] = () => { ui.signingIn = true; render(); };
+actions['viewer-back'] = () => { ui.signingIn = false; render(); };
 forms['sign-in'] = async (fd, form) => {
   const email = String(fd.get('email')).trim();
   const password = String(fd.get('password'));
